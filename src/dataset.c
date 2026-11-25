@@ -4,15 +4,6 @@
 #include <string.h>
 #include <math.h>
 
-
-/**
- * \fn int new_dataset(int dim, int taux) 
- * \brief Initialise un dataset
- *
- * \param dim nombre de wi xi 
- * \param n nombre de données 
- * \return pointeur vers le nouveau dataset
- */ 
 Dataset *new_dataset(int dim, int n){
     Dataset *n_dataset = malloc(sizeof(Dataset));
     n_dataset->n=n;
@@ -29,12 +20,6 @@ Dataset *new_dataset(int dim, int n){
     return n_dataset;
 };
 
-/**
- * \fn void *free_dataset(Dataset *p)
- * \brief Libère un dataset
- *
- * \param p Pointeur vers le dataset à free 
- */ 
 void *free_dataset(Dataset *d){
     for(int i = 0; i<d->n; i++){
         free(d->data[i]);
@@ -43,12 +28,6 @@ void *free_dataset(Dataset *d){
     free(d);
 };
 
-/**
- * \fn void *display_dataset(dataset p)
- * \brief Affiche un dataset
- *
- * \param p dataset à afficher
- */ 
 void display_dataset(Dataset d){
     int n = d.n;
     int dim = d.dim;
@@ -64,15 +43,9 @@ void display_dataset(Dataset d){
     printf("]\n");
 };
 
-/**
- * \fn Dataset *load_dataset(char *path)
- * \brief Charge un dataset
- *
- * \param path local path
- */ 
 Dataset *load_dataset(char *path){
 
-    // Lecture de n & dim
+    // trouver de n & dim
 
     FILE *fichier = fopen(path, "r");
     if (fichier == NULL) {
@@ -133,20 +106,10 @@ Dataset *load_dataset(char *path){
     return d;
 };
 
-/**
- * \fn int sigmoide(int z)
- */ 
 float sigmoide(int z){
     return (1 / (1 + exp(-z)));
 }
 
-
-/**
- * \fn void shuffle(Dataset *d)
- * \brief Mélange les données d'un dataset
- *
- * \param d dataset à mélanger
- */ 
 void shuffle(Dataset *d){
 
     int n = d->n;
@@ -161,13 +124,6 @@ void shuffle(Dataset *d){
 }
 
 
-
-/**
- * \fn void normalize(Dataset *d)
- * \brief Normalise les données d'un dataset
- *
- * \param d dataset à normaliser
- */ 
 void normalize(Dataset *d){
     
     int n = d->n;
@@ -192,13 +148,6 @@ void normalize(Dataset *d){
     }
 }
 
-
-/**
- * \fn void split_dataset(Dataset *d, Dataset *train, Dataset *test, float ratio)
- * \brief Sépare les données en deux dataset
- *
- * \param ratio 0 -> 1,EX 0.8 = 80%
- */ 
 void split_dataset(Dataset *d, Dataset **train, Dataset **test, float ratio){
     int dim = d->dim;
     int n = d->n;

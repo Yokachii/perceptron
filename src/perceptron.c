@@ -1,14 +1,6 @@
 #include "../include/perceptron.h"
 #include <stdlib.h>
 
-/**
- * \fn int new_perceptron(int dim, int taux) 
- * \brief Initialise un perceptron
- *
- * \param dim nombre de wi xi 
- * \param n nombre de données 
- * \return pointeur vers le nouveau perceptron
- */ 
 Perceptron *new_perceptron(int dim, float taux){
     Perceptron *n_perceptron = malloc(sizeof(Perceptron));
 
@@ -28,23 +20,11 @@ Perceptron *new_perceptron(int dim, float taux){
 };
 
 
-/**
- * \fn void free_perceptron(Perceptron *p)
- * \brief Libère un perceptron
- *
- * \param p Pointeur vers le perceptron à free 
- */ 
 void free_perceptron(Perceptron *p){
     free(p->poids);
     free(p);
 };
 
-/**
- * \fn void *display_perceptron(Perceptron p)
- * \brief Affiche un perceptron
- *
- * \param p Perceptron à afficher
- */ 
 void display_perceptron(Perceptron p){
     int b = p.b;
     float taux = p.taux;
@@ -56,14 +36,6 @@ void display_perceptron(Perceptron p){
     printf("\n]\n\n");
 };
 
-
-/**
- * \fn int prediction(Perceptron p, int* x)
- * \brief Prediction -> calc `z = w·x + b` puis retourne `σ(z)`
- *
- * \param p perceptron
- * \param x vecteur
- */ 
 float prediction(Perceptron p, float* x){
     int dim=p.dim;
     float res = 0;
@@ -76,13 +48,6 @@ float prediction(Perceptron p, float* x){
     return sigmoide(z);
 }
 
-/**
- * \fn void update(Perceptron *p, float *tab)
- * \brief Met à jour les poids du perceptron
- *
- * \param p perceptron
- * \param tab vecteur de données
- */ 
 void update(Perceptron *p, float *tab){
     int dim=p->dim;
     int label = tab[dim-1];
@@ -95,16 +60,6 @@ void update(Perceptron *p, float *tab){
     p->b = p->b + (p->taux)*(label - y);
 }
 
-
-
-/**
- * \fn void train(Perceptron *p, int nb_epoques, Dataset *d)
- * \brief Entraine le perceptron sur un dataset
- *
- * \param p perceptron
- * \param nb_epoques nombre de cycle
- * \param d Dataset to train on
- */ 
 float train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfTrained, int *nb_epoques_max, float *acc_max){
     int firstEpoqueInt;
     float firstEpoqueV;
@@ -147,15 +102,6 @@ float train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfT
     return firstEpoqueInt;
 }
 
-
-
-/**
- * \fn float calc_acc(Perceptron *p, Dataset *d)
- * \brief Calcule l'acc d'un perceptron sur un dataset donné
- *
- * \param p perceptron
- * \param d Dataset to test on
- */ 
 float calc_acc(Perceptron *p, Dataset *d){
     int n = d->n;
 
@@ -176,14 +122,6 @@ float calc_acc(Perceptron *p, Dataset *d){
 }
 
 
-
-/**
- * \fn MatrixConfusion matrice_confusion(Perceptron *p, Dataset *d)
- * \brief Calcul la matrix de confusion
- *
- * \param p perceptron
- * \param d Dataset to test on
- */ 
 MatrixConfusion *matrice_confusion(Perceptron *p, Dataset *d){
 
     int n = d->n;
@@ -211,13 +149,6 @@ MatrixConfusion *matrice_confusion(Perceptron *p, Dataset *d){
 }
 
 
-
-/**
- * \fn void display_matrix(MatrixConfusion m)
- * \brief Affiche la matrix de confusion
- *
- * \param m La matrix à afficher
- */ 
 void display_matrix(MatrixConfusion *m){
 
     printf("FP : %d\nFN : %d\nTP : %d\nTN : %d\n\n",m->FP,m->FN,m->TP,m->TN);
