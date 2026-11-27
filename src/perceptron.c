@@ -129,10 +129,10 @@ MatrixConfusion *matrice_confusion(Perceptron *p, Dataset *d){
     
     MatrixConfusion *res = malloc(sizeof(MatrixConfusion));
 
-    res->FN=0;
-    res->TN=0;
-    res->FP=0;
-    res->TP=0;
+    res->FN = 0;
+    res->TN = 0;
+    res->FP = 0;
+    res->TP = 0;
 
 
     for(int i = 0; i<n; i++){

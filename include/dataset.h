@@ -84,7 +84,7 @@ void normalize(Dataset *d);
  * \fn void split_dataset(Dataset *d, Dataset *train, Dataset *test, float ratio)
  * \brief Sépare les données en deux dataset
  *
- * \param ratio 0 -> 1,EX 0.8 = 80%
+ * \param ratio 0 -> 1 (0.8 = 80%)
  */ 
 void split_dataset(Dataset *d, Dataset **train, Dataset **test, float ratio);
 

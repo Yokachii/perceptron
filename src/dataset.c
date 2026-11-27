@@ -45,8 +45,6 @@ void display_dataset(Dataset d){
 
 Dataset *load_dataset(char *path){
 
-    // trouver de n & dim
-
     FILE *fichier = fopen(path, "r");
     if (fichier == NULL) {
         printf("Erreur lors du chargement\n");
@@ -72,10 +70,7 @@ Dataset *load_dataset(char *path){
 
     fclose(fichier);
 
-    // Cree le dataset
     Dataset *d = new_dataset(dim,n);
-
-    // Remplissage
 
     fichier = fopen(path, "r");
     if (fichier == NULL) {

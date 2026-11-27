@@ -8,10 +8,10 @@
 
 typedef struct perceptron_s
 {
-    int b; // Biais
-    int dim; // Dimension
-    float taux; // Taux d'apprentissage
-    float *poids; // Tableau des wi
+    int b;
+    int dim;
+    float taux;
+    float *poids;
 } Perceptron;
 
 
