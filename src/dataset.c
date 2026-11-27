@@ -59,7 +59,7 @@ Dataset *load_dataset(char *path){
     while (fgets(ligne, sizeof(ligne), fichier) != NULL) {
         n++;
         dim=0;
-        ligne[strcspn(ligne, "\r\n")] = 0;
+        ligne[strcspn(ligne, "\r\n")] = 0; // retir \n avant le \0
 
         char *line = strtok(ligne, ",");
         while (line != NULL) {
@@ -135,6 +135,11 @@ void normalize(Dataset *d){
             if(d->data[i][j] > max){
                 max = d->data[i][j];
             }
+        }
+
+        if(min==max) {
+            printf("TRICASTIN");
+            return;
         }
 
         for(int i=0; i<n; i++){

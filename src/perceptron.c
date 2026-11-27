@@ -26,10 +26,10 @@ void free_perceptron(Perceptron *p){
 };
 
 void display_perceptron(Perceptron p){
-    int b = p.b;
+    float b = p.b;
     float taux = p.taux;
     int dim = p.dim;
-    printf("Taux : %.2f\nBiais : %d\nDim : %d\n[\n",taux,b,dim);
+    printf("Taux : %.2f\nBiais : %.2f\nDim : %d\n[\n",taux,b,dim);
     for(int i = 0; i<dim; i++){
         printf("%.2f, ",p.poids[i]);
     }
@@ -60,46 +60,37 @@ void update(Perceptron *p, float *tab){
     p->b = p->b + (p->taux)*(label - y);
 }
 
-float train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfTrained, int *nb_epoques_max, float *acc_max){
-    int firstEpoqueInt;
-    float firstEpoqueV;
+int train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfTrained, int *nb_epoques_max, float *acc_max){
+    float bestAcc = calc_acc(p, dt);
+    int bestAccEp = 0;
+    *acc_max = bestAcc;
+    *nb_epoques_max = bestAccEp;
 
-    int bestAccEp;
-    float bestAcc;
-    for(int i = 0; i<nb_epoques; i++){
+    if(breakIfTrained && bestAcc == 1) {
+        return 0;
+    }
+
+    for(int i = 0; i < nb_epoques; i++){
         shuffle(d);
 
-        float acc = calc_acc(p,dt);
-
-        if(breakIfTrained){
-            // printf("Acc sur dataset de test après %d epoques : %f\n",i,acc);
-
-            if(acc==1) {
-                *acc_max=1;
-                *nb_epoques_max=acc;
-                return i;
-            }
+        for(int j = 0; j < d->n; j++){
+            update(p, d->data[j]);
         }
 
-        if(firstEpoqueV!=acc){
-            firstEpoqueV=acc;
-            firstEpoqueInt=i;
-        }
-
-        if(acc>bestAcc){
+        float acc = calc_acc(p, dt);
+        if(i == 0 || acc > bestAcc){
             bestAcc=acc;
-            bestAccEp=i;
+            bestAccEp=i + 1;
+            *acc_max=bestAcc;
+            *nb_epoques_max=bestAccEp;
         }
 
-        for(int j = 0; j<d->n; j++){
-            update(p,d->data[j]);
+        if(breakIfTrained && acc == 1) {
+            return i + 1;
         }
     }
 
-    *acc_max=bestAcc;
-    *nb_epoques_max=bestAccEp;
-
-    return firstEpoqueInt;
+    return nb_epoques;
 }
 
 float calc_acc(Perceptron *p, Dataset *d){

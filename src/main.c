@@ -19,7 +19,12 @@ int main(int argc, char *argv[]) {
     int StopWhenTrained = (argc > 6) ? atoi(argv[6]) : 0;
     int HumanOutput = (argc > 7) ? atoi(argv[7]) : 1;
 
+    if(HumanOutput==1) printf("norm:%d\n",normalizeArg);
+
     Dataset *d = load_dataset(filepath);
+    if(d == NULL) {
+        return 1;
+    }
     Perceptron *p = new_perceptron(d->dim,taux);
     Dataset *tr, *tt;
     split_dataset(d,&tr,&tt,train_ratio);
@@ -33,8 +38,10 @@ int main(int argc, char *argv[]) {
     }
     
     if(normalizeArg==1){
+        // display_dataset(*tt);
         normalize(tr);
         normalize(tt);
+        // display_dataset(*tt);
     }
 
     float accBefore=calc_acc(p,tt);
@@ -55,8 +62,6 @@ int main(int argc, char *argv[]) {
     }else{
         printf("%d;%f;%f;%d;%d;%d;%d;%d;%f",epoques,accBefore,accAfter,matrix->FN,matrix->FP,matrix->TN,matrix->TP,epoquesMax,maxAcc);
     }
-
-
 
     if(isFreed==0){
         free_dataset(tt);

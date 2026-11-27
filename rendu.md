@@ -7,114 +7,98 @@
 
 ## Protocole expérimental
 
-maindata.c exécute le perceptron sur champignons.csv (40 exemples) pour
-toutes les combinaisons de : normalisation (0/1), train_ratio ∈ {0.5, 0.6, 0.7, 0.8, 0.9}
-et taux d'apprentissage ∈ {0.00, 0.01, …, 0.10}, avec 500 époques demandées.
-Classe positive : label 1 (non comestible). Le test set est la fin du fichier
-(découpage sans mélange), donc sa taille varie de 20 exemples (ratio 0.5) à 4 (ratio 0.9).
-Les colonnes epoques_reels indiquent le nombre d'époques effectivement exécutées
-avant arrêt, arrêt si acc monte à 1 avant la dernière époque.
+Les tests sur champignons.csv (40 exemples) étaient pas exploitables : un test set
+de 8 exemples rend l'accuracy illisible. Après avoir corrigé la normalisation, j'ai donc
+refait les expériences sur champignon200hard.csv (200 exemples, plus difficile et plus
+représentatif).
 
-Le cas taux = 0 sert de **référence** : les poids restent nuls, donc y = 0.5 pour tout
-exemple, tout est classé « 1 », et l'accuracy vaut simplement la proportion de
-positifs dans le test (25 % à 37,5 %). Aucun apprentissage n'a lieu (0 époque).
+maindata.c lance le perceptron avec train_ratio = 0.8 (160 exemples d'entraînement,
+40 de test, dont 20 positifs et 20 négatifs : la référence « tout classé 1 » donne donc
+une accuracy de 0.5), pour :
+- normalisation ∈ {0, 1} ;
+- taux d'apprentissage ∈ {0.10, 0.15, 0.20} ;
+- nombre d'époques demandées de 1 à 4801 par pas de 200.
 
-(Données dans outputs/run_champignon_data.csv)
+Classe positive : label 1 (non comestible). Pour chaque configuration, le CSV
+(outputs/run_champignon_data.csv) donne l'accuracy avant/après entraînement, la matrice
+de confusion (TP, FP, TN, FN) sur le test set, ainsi que la meilleure accuracy de test
+rencontrée pendant l'entraînement (accMax) et l'époque où elle est atteinte
+(epoques_max).
 
 ## Résultats
 
-### Accuracy de test après apprentissage (taux ≥ 0.01)
+### Sans normalisation : l'apprentissage n'est pas stable
 
-| Ratio | Taille test | Sans normalisation | Avec normalisation |
-|---|---|---|---|
-| 0.5 | 20 | 0.900 (quel que soit le taux) | 0.90 (taux 0.01-0.02), 0.95 (taux 0.03-0.10) |
-| 0.6 | 16 | 0.9375 | 0.875 – 0.9375 ; 0.8125 à taux 0.10 |
-| 0.7 | 12 | 1.000 | 0.833 |
-| 0.8 | 8 | 0.875 | 0.75 (0.625 à taux 0.02) |
-| 0.9 | 4 | 1.000 | 0.75 |
+Pour les 3 taux, l'accuracy finale oscille sans converger, entre environ 0.45 et
+0.78 dès 201 époques, et ne converge jamais, même après 4800 époques (taux 0.10 :
+0.475, 0.60, 0.50, 0.575, 0.725). Elle reste proche du hasard (0.5) en moyenne.
 
-(taux 0) : 0.35 / 0.375 / 0.333 / 0.375 / 0.25.
-Dans tous les cas, le training fait passer l'accuracy d'environ 30 % à 75-100 %.
+La matrice de confusion montre pourquoi : le perceptron bascule souvent d'un extrême à l'autre.
+- À 601, 2601 ou 3401 époques (taux 0.10 ou 0.15), il classe tout en « non comestible »
+  (FP = 20, FN = 0, accuracy 0.5).
+- À 1401, 4001 ou 4601 époques, il classe tout en « comestible » (FN = 20, FP = 0,
+  accuracy 0.5).
 
-### Convergence avec / sans normalisation (à taux égal)
+Pourtant, accMax atteint 0.95 à 0.975 : un séparateur linéaire existe donc et le
+perceptron passe parfois par de bonnes valeurs, mais il ne sait pas s'y maintenir.
 
-- **Sans normalisation** : 1 à 2 époques suffisent, pour tous les taux de 0.01 à 0.10, et
-  les résultats (matrice de confusion comprise) sont **identiques d'un taux à l'autre**.
-- **Avec normalisation** : le nombre d'époques est beaucoup plus grand (de ~7 à ~400, et
-  jusqu'à 485-499 sur 500 dans quelques cas, donc proche de la limite) et décroît quand
-  le taux augmente (ex. ratio 0.7 : 205 époques à 0.01 → 21 à 0.10).
+### Avec normalisation : convergence régulière
 
-### Explication
+L'accuracy augmente de façon monotone avec le nombre d'époques, jusqu'à 100 %.
 
-Ces résultats contredisent l'intuition du sujet (« sans normalisation, l'apprentissage
-diverge ou oscille »). Voici l'interprétation que je propose :
+| Taux | Accuracy à 201 époques | Accuracy à ~1200 | Accuracy à ~2000 | Époques pour 100 % |
+|---|---|---|---|---|
+| 0.10 | 0.900 | 0.925 | 0.975 | 3587 |
+| 0.15 | 0.900 | 0.975 | 0.975 | 2236 |
+| 0.20 | 0.900 | (atteint 100 % avant) | — | 428 |
 
-- Sans normalisation, les x_i valent jusqu'à 255 : dès les premières mises à jour,
-  z = w·x + b est très grand en valeur absolue et la sigmoïde est **saturée** (y ≈ 0 ou 1).
-  L'erreur label − y vaut alors ≈ 0 ou ±1, et la règle ressemble au perceptron classique
-  (mise à jour seulement en cas d'erreur). Partant de w = 0, le taux ne fait que **multiplier
-  l'échelle des poids** sans changer le signe de z : d'où des résultats identiques quel que
-  soit le taux. Les données étant (apparemment) bien séparables, la convergence est
-  quasi immédiate.
-- Avec normalisation, z reste dans une zone où la sigmoïde est non saturée : les mises à
-  jour sont petites et progressives, il faut plus d'époques pour que les poids atteignent
-  la bonne échelle. La convergence est plus **douce** mais plus lente en nombre d'époques.
-- Le bénéfice de la normalisation est donc ici la **stabilité et la sensibilité au taux**
-  (le taux a un effet réel et prévisible), pas la rapidité ni une meilleure accuracy.
-  Le risque d'instabilité décrit dans le sujet n'a pas été observé sur ce jeu de données
-  (taux ≤ 0.1 ; il apparaîtrait sans doute avec des taux plus élevés ou des données non
-  séparables).
-- Avec normalisation et un taux élevé (≥ 0.05 au ratio 0.6), on observe parfois une
-  dégradation (FN = 1 ou 2, accuracy 0.8125-0.875) : signe d'oscillations autour de la
-  frontière avec la descente de gradient en ligne.
+À 100 %, l'entraînement s'arrête (c'est le sens de epoques_reels < epoques_demandes).
+Plus le taux est grand, plus la convergence est rapide, ce qui est cohérent avec la règle
+de mise à jour (un taux plus grand fait des pas plus grands). Les trois valeurs ne sont
+pas strictement proportionnelles au taux (3587, 2236, 428) : c'est normal avec une
+descente de gradient en ligne et un seul tirage aléatoire par configuration.
 
-Limite statistique : avec un test de moins de 20 exemples, un seul exemple vaut 5 à 25% d'acc. Les écarts entre normalisé / non normalisé (ex. 0.875 vs 0.75 au ratio 0.8, soit un seul exemple de différence) ne sont pas  vraiment significatifs. Ca explique aussi les courbes généré très 'sacadé'.
+### Comparaison à taux égal
 
-## Matrice de confusion et métriques (test set)
+| Taux | Sans normalisation (accuracy finale, 4801 ép.) | Avec normalisation |
+|---|---|---|
+| 0.10 | 0.625 | 1.000 |
+| 0.15 | 0.725 | 1.000 |
+| 0.20 | 0.725 | 1.000 |
 
-Classe positive = **non comestible (label 1)**. Taux 0.1.
+### Cas d'un taux d'apprentissage élevé (taux = 1), sans normalisation
 
-| Config | TP | FP | TN | FN | Accuracy | Précision | Rappel | F1 |
-|---|---|---|---|---|---|---|---|---|
-| Ratio 0.8, avec normalisation | 3 | 2 | 3 | 0 | 0.750 | 0.600 | 1.000 | 0.750 |
-| Ratio 0.8, sans normalisation | 3 | 1 | 4 | 0 | 0.875 | 0.750 | 1.000 | 0.857 |
-| Ratio 0.5, avec normalisation | 7 | 1 | 12 | 0 | 0.950 | 0.875 | 1.000 | 0.933 |
-| Ratio 0.5, sans normalisation | 6 | 1 | 12 | 1 | 0.900 | 0.857 | 0.857 | 0.857 |
+Les taux testés jusqu'ici (0.10 à 0.20) ne permettent pas de conclure que l'absence de
+normalisation empêche toujours la convergence. En relançant sans normalisation avec un taux
+beaucoup plus élevé (taux = 1), le perceptron **converge aussi**, en environ 1000 à 2000
+époques [préciser : valeurs exactes, accuracy finale, matrice de confusion, et si le
+résultat est identique sur plusieurs exécutions].
+
+Hypothèses pour expliquer ce résultat :
+- Un taux élevé multiplie l'échelle des poids : z = w·x + b prend très vite de grandes
+  valeurs et la sigmoïde est saturée (y ≈ 0 ou 1) dès les premiers exemples. La mise
+  à jour devient alors presque « tout ou rien » (erreur ≈ 0 ou +-1), ce qui correspond à
+  l'algorithme du perceptron classique, dont on sait qu'il converge en un nombre
+  fini d'erreurs si les données sont linéairement séparables. Le fait qu'accMax atteigne
+  0.95 à 0.975 sans normalisation va dans le sens d'une séparabilité (au moins approximative).
+- Avec un taux faible (0.10 à 0.20), les biais augmentent beaucoup plus vite que le biais et le biais reste bas, on n'obtient jamais de convergence.
+
+Ces observations nuance la conclusion précédente : la normalisation n'est pas obligatoir pour obtenir la convergence. En revanche, elle reste préférable : elle converge plus vite (428 époques à taux 0.20 contre 1000-2000 à taux 1 sans normalisation), n'impose pas de chercher un taux adapté à l'échelle des données, et son comportement est régulier
+pendant tout l'entraînement. Sans normalisation, le bon taux dépend du jeu de données
+(ici, un taux ≈ 5 à 10 fois plus grand que le taux « usuel » est nécessaire).
+
+Remarque : comme l'entraînement s'arrête dès que l'accuracy atteint 100 %, une
+« convergence » peut correspondre à un passage ponctuel par une bonne solution
+(comme le suggère accMax dans le cas oscillant) et pas forcément à un état stable.
 
 ### Choix de la classe positive et de la métrique
 
-Je choisis comme classe positive 'non comestible', parce que dans le cadre du sujet le plus important est de ne pas classer comme commestible un champignong qui ne l'est pas :
-- Faux négatif (FN) : Un champignon toxic déclaré commestible.
-- Faux positif (FP) : un champignon comestible 'jeté'.
-
-La métrique à privilégier est donc le **rappel** (TP / (TP + FN)) : il doit être de 100 %.
-La précision compte moins (on accepte de jeter quelques bons champignons), mais elle ne
-doit pas s'effondrer, sinon le peuple Mushroom perd trop de nourriture. Le F1 sert de
-résumé secondaire. L'accuracy seule est insuffisante : elle ne distingue pas les deux types d'erreur.
-
-Observation : le rappel est de 1.0 dans presque toutes les configurations (FN = 0), sauf
-sans normalisation au ratio 0.5 (FN = 1) et avec normalisation au ratio 0.6 à taux ≥ 0.05
-(FN = 1 ou 2). Quand le perceptron se trompe, c'est surtout par des FP (prudence excessive),
-ce qui est le « bon » côté pour ce cas d'usage. Cela vient en partie du seuil de 0.5 et du fait
-que le déséquilibre des classes pousse le modèle à prédire la classe 1.
-
-## Effet du shuffle
-
-[À compléter : désactiver le mélange, lancer 5 à 10 époques, comparer l'accuracy
-avec / sans, idéalement sur plusieurs graines (ex. 20 exécutions) et en moyenne.
-Le CSV actuel ne contient pas cette expérience.]
+Je choisis comme classe positive « non comestible », parce que l'erreur la plus grave est
+de classer comestible un champignon qui ne l'est pas :
+- Faux négatif (FN) : un champignon toxique déclaré comestible → intoxication, potentiellement mortelle ;
+- Faux positif (FP) : un champignon comestible jeté → perte de nourriture, sans danger.
 
 ## Conclusion : peut-on remplacer le vieux sage ?
 
-Non, pas en l'état. Le perceptron atteint 75 à 100 % d'accuracy et un rappel quasi
-parfait, mais :
-1. le test set est minuscule (4 à 20 exemples) : un rappel de 7/7 est compatible avec un
-   taux réel de faux négatifs de plusieurs dizaines de pourcents (règle des trois : borne
-   haute à 95 % ≈ 3/n) ;
-2. les résultats varient selon la découpe train/test et le taux, et un FN apparaît dans
-   certaines configurations ;
-3. les données sont synthétiques et le sujet rappelle qu'une erreur peut être mortelle.
-
-Pour un usage sérieux, il faudrait beaucoup plus de données, une validation croisée,
-et un seuil de décision abaissé (ex. classer « non comestible » dès y ≥ 0.3) pour
-sacrifier de la précision au profit du rappel.
+La normalisation est utile : sans elle, le le taux doit être adapté au données ce qui complque les choses.
+Avec elle, il atteint 100 % d'accuracy sur le test, en 400 à 3600 époques selon le taux (un taux plus élevé converge plus vite (sans instabilité à 0.20).

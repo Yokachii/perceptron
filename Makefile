@@ -1,4 +1,4 @@
-cln : perceptron.o main.o dataset.o 
+perceptron : perceptron.o main.o dataset.o
 	gcc -g -Wall -Wextra -o perceptron perceptron.o main.o dataset.o -lm
 
 perceptron.o : ./src/perceptron.c ./include/perceptron.h

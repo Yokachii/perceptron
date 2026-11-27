@@ -36,6 +36,10 @@ Data *getResults(int epoques, float taux, float ratio, int normalized, int stopW
     char commande[256];
 
     Data *res = malloc(sizeof(Data));
+    if (res == NULL) {
+        perror("Erreur d'allocation");
+        return NULL;
+    }
     res->epoques = 0;
     res->accBefore = 0;
     res->accAfter = 0;
@@ -43,25 +47,33 @@ Data *getResults(int epoques, float taux, float ratio, int normalized, int stopW
     res->FP = 0;
     res->TN = 0;
     res->TP = 0;
+    res->accMax = 0;
+    res->epoquesMax = 0;
 
-    snprintf(commande, sizeof(commande), "./perceptron ./data/champignons.csv %d %f %f %d %d 0",epoques,taux,ratio,normalized,stopWhenTrained);
+    snprintf(commande, sizeof(commande), "./perceptron ./data/champignons200hard.csv %d %f %f %d %d 0",epoques,taux,ratio,normalized,stopWhenTrained);
 
     // Ouvre le programme en mode lecture
     fp = popen(commande, "r");
     if (fp == NULL) {
-        printf("Erreur lors de l'exécution de la commande.\n");
-        return res;
+        perror("Erreur lors de l'exécution de la commande");
+        free(res);
+        return NULL;
     }
 
-    if (fgets(path, sizeof(path), fp) != NULL) {
-        int itemsParsed = sscanf(path, "%d;%f;%f;%d;%d;%d;%d;%d;%f", &res->epoques, &res->accBefore, &res->accAfter, &res->FN, &res->FP, &res->TN, &res->TP, &res->epoquesMax, &res->accMax);
-
-        if (itemsParsed != 9) {
-            printf("Attention : tous les champs n'ont pas pu être parsés correctement (reçu : %s)\n", path);
-        }
+    if (fgets(path, sizeof(path), fp) == NULL) {
+        fprintf(stderr, "Erreur : aucune donnée reçue de ./perceptron.\n");
+        pclose(fp);
+        free(res);
+        return NULL;
     }
 
-    pclose(fp);
+    int itemsParsed = sscanf(path, "%d;%f;%f;%d;%d;%d;%d;%d;%f", &res->epoques, &res->accBefore, &res->accAfter, &res->FN, &res->FP, &res->TN, &res->TP, &res->epoquesMax, &res->accMax);
+    int commandStatus = pclose(fp);
+    if (itemsParsed != 9 || commandStatus != 0) {
+        fprintf(stderr, "Erreur : sortie invalide de ./perceptron (champs lus : %d, statut : %d).\n", itemsParsed, commandStatus);
+        free(res);
+        return NULL;
+    }
 
     return res;
 }
@@ -76,17 +88,17 @@ int main() {
 
     fprintf(csvFile, "normalized,ratio,taux,epoques_demandes,epoques_reels,accBefore,accAfter,FN,FP,TN,TP,epoques_max,accMax\n");
     
-    float r1[] = {1,500};
+    float r1[] = {1,5000};
     Param *epoques = malloc(sizeof(Param));
     epoques->ranges=r1;
-    epoques->step=1;
+    epoques->step=200;
 
-    float r2[] = {0,0.1};
+    float r2[] = {0.1,0.2};
     Param *taux = malloc(sizeof(Param));
     taux->ranges=r2;
-    taux->step=0.01;
+    taux->step=0.05;
 
-    float r3[] = {0.5,1};
+    float r3[] = {0.8,0.8};
     Param *ratio = malloc(sizeof(Param));
     ratio->ranges=r3;
     ratio->step=0.1;
@@ -99,18 +111,22 @@ int main() {
     for(float i = normalized->ranges[0]; i <= normalized->ranges[1]; i += normalized->step) {
         for(float j = ratio->ranges[0]; j <= ratio->ranges[1]; j += ratio->step) {
             for(float k = taux->ranges[0]; k <= taux->ranges[1]; k += taux->step) {
-                // for(float l = epoques->ranges[0]; l <= epoques->ranges[1]; l += epoques->step) {
+                for(float l = epoques->ranges[0]; l <= epoques->ranges[1]; l += epoques->step) {
 
-                    int current_epoques = (int)epoques->ranges[1];
+                    int current_epoques = (int)l;
                     float current_taux = k;
                     float current_ratio = j;
                     int current_norm = (int)i;
 
                     Data *res = getResults(current_epoques, current_taux, current_ratio, current_norm, 1);
-                    if (res == NULL) continue;
-
-                    // Vérifier si le perceptron s'est arrêté avant la fin
-                    int isfullyrun = (current_epoques > res->epoques) ? 0 : 1; 
+                    if (res == NULL) {
+                        fclose(csvFile);
+                        free(epoques);
+                        free(taux);
+                        free(ratio);
+                        free(normalized);
+                        return 1;
+                    }
 
                     // Affichage console
                     printf("Norm: %d | Ratio: %.1f | Taux: %.2f | Ep: %d/%d | Acc After: %.2f | EpoquesMax : %d | AccMax : %.2f\n", 
@@ -123,7 +139,7 @@ int main() {
                             res->FN, res->FP, res->TN, res->TP, res->epoquesMax, res->accMax);
 
                     free(res);
-                // }
+                }
             }
         }
     }
