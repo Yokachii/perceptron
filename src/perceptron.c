@@ -60,7 +60,7 @@ void update(Perceptron *p, float *tab){
     p->b = p->b + (p->taux)*(label - y);
 }
 
-int train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfTrained, int *nb_epoques_max, float *acc_max){
+int train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfTrained, int *nb_epoques_max, float *acc_max, int hOut){
     float bestAcc = calc_acc(p, dt);
     int bestAccEp = 0;
     *acc_max = bestAcc;
@@ -87,6 +87,11 @@ int train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfTra
 
         if(breakIfTrained && acc == 1) {
             return i + 1;
+        }
+
+        if(hOut == 0){
+            // #EP;epoque;taux;acc;accMax;epoqueMax;TP;FP;TN;FN
+            printf("#EP;%d;%.4f\n",i, acc);
         }
     }
 

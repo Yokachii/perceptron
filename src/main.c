@@ -19,6 +19,8 @@ int main(int argc, char *argv[]) {
     int StopWhenTrained = (argc > 6) ? atoi(argv[6]) : 0;
     int HumanOutput = (argc > 7) ? atoi(argv[7]) : 1;
 
+    // printf("human out : %d",HumanOutput);
+
     if(HumanOutput==1) printf("norm:%d\n",normalizeArg);
 
     Dataset *d = load_dataset(filepath);
@@ -44,14 +46,12 @@ int main(int argc, char *argv[]) {
         // display_dataset(*tt);
     }
 
-    display_dataset(*tt);
-
     float accBefore=calc_acc(p,tt);
     if(HumanOutput==1) printf("\nAcc avant train : %f\n\n",accBefore);
 
     int epoquesMax;
     float maxAcc;
-    int epoques = train(p,nb_epoques,tr,tt,StopWhenTrained,&epoquesMax,&maxAcc);
+    int epoques = train(p,nb_epoques,tr,tt,StopWhenTrained,&epoquesMax,&maxAcc,HumanOutput);
 
     MatrixConfusion *matrix = matrice_confusion(p,tt);
     
@@ -68,8 +68,6 @@ int main(int argc, char *argv[]) {
     if(isFreed==0){
         free_dataset(tt);
     }
-
-    display_perceptron(*p);
 
     free(matrix);
     free_dataset(tr);
