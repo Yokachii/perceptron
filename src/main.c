@@ -44,6 +44,8 @@ int main(int argc, char *argv[]) {
         // display_dataset(*tt);
     }
 
+    display_dataset(*tt);
+
     float accBefore=calc_acc(p,tt);
     if(HumanOutput==1) printf("\nAcc avant train : %f\n\n",accBefore);
 
@@ -66,6 +68,8 @@ int main(int argc, char *argv[]) {
     if(isFreed==0){
         free_dataset(tt);
     }
+
+    display_perceptron(*p);
 
     free(matrix);
     free_dataset(tr);

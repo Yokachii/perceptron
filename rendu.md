@@ -42,6 +42,8 @@ La matrice de confusion montre pourquoi : le perceptron bascule souvent d'un ext
 Pourtant, accMax atteint 0.95 à 0.975 : un séparateur linéaire existe donc et le
 perceptron passe parfois par de bonnes valeurs, mais il ne sait pas s'y maintenir.
 
+Sans normalisation, il nous faudrait un lr beaucoup plus haut pour compenser les valeurs plus grandes sans normalisation.
+
 ### Avec normalisation : convergence régulière
 
 L'accuracy augmente de façon monotone avec le nombre d'époques, jusqu'à 100 %.
@@ -50,9 +52,8 @@ L'accuracy augmente de façon monotone avec le nombre d'époques, jusqu'à 100 %
 |---|---|---|---|---|
 | 0.10 | 0.900 | 0.925 | 0.975 | 3587 |
 | 0.15 | 0.900 | 0.975 | 0.975 | 2236 |
-| 0.20 | 0.900 | (atteint 100 % avant) | — | 428 |
+| 0.20 | 0.900 |   1   |   1   | 428  |
 
-À 100 %, l'entraînement s'arrête (c'est le sens de epoques_reels < epoques_demandes).
 Plus le taux est grand, plus la convergence est rapide, ce qui est cohérent avec la règle
 de mise à jour (un taux plus grand fait des pas plus grands). Les trois valeurs ne sont
 pas strictement proportionnelles au taux (3587, 2236, 428) : c'est normal avec une
@@ -60,7 +61,7 @@ descente de gradient en ligne et un seul tirage aléatoire par configuration.
 
 ### Comparaison à taux égal
 
-| Taux | Sans normalisation (accuracy finale, 4801 ép.) | Avec normalisation |
+| Taux | Sans normalisation (accuracy finale, 4801 ép.) | Avec normalisation (accMax) |
 |---|---|---|
 | 0.10 | 0.625 | 1.000 |
 | 0.15 | 0.725 | 1.000 |
@@ -71,8 +72,7 @@ descente de gradient en ligne et un seul tirage aléatoire par configuration.
 Les taux testés jusqu'ici (0.10 à 0.20) ne permettent pas de conclure que l'absence de
 normalisation empêche toujours la convergence. En relançant sans normalisation avec un taux
 beaucoup plus élevé (taux = 1), le perceptron **converge aussi**, en environ 1000 à 2000
-époques [préciser : valeurs exactes, accuracy finale, matrice de confusion, et si le
-résultat est identique sur plusieurs exécutions].
+époques il atteint aussi les 100% d'acc.
 
 Hypothèses pour expliquer ce résultat :
 - Un taux élevé multiplie l'échelle des poids : z = w·x + b prend très vite de grandes
@@ -81,16 +81,12 @@ Hypothèses pour expliquer ce résultat :
   l'algorithme du perceptron classique, dont on sait qu'il converge en un nombre
   fini d'erreurs si les données sont linéairement séparables. Le fait qu'accMax atteigne
   0.95 à 0.975 sans normalisation va dans le sens d'une séparabilité (au moins approximative).
-- Avec un taux faible (0.10 à 0.20), les biais augmentent beaucoup plus vite que le biais et le biais reste bas, on n'obtient jamais de convergence.
+- Avec un taux faible (0.10 à 0.20), les taux augmentent beaucoup plus vite que le biais et le biais reste bas, on n'obtient jamais de convergence.
 
-Ces observations nuance la conclusion précédente : la normalisation n'est pas obligatoir pour obtenir la convergence. En revanche, elle reste préférable : elle converge plus vite (428 époques à taux 0.20 contre 1000-2000 à taux 1 sans normalisation), n'impose pas de chercher un taux adapté à l'échelle des données, et son comportement est régulier
-pendant tout l'entraînement. Sans normalisation, le bon taux dépend du jeu de données
+Ces observations nuance la conclusion précédente : la normalisation n'est pas obligatoir pour obtenir la convergence. En revanche, elle reste préférable : elle n'impose pas de chercher un taux adapté à l'échelle des données, et son comportement est régulier pendant tout l'entraînement. Sans normalisation, le bon taux dépend du jeu de données
 (ici, un taux ≈ 5 à 10 fois plus grand que le taux « usuel » est nécessaire).
 
-Remarque : comme l'entraînement s'arrête dès que l'accuracy atteint 100 %, une
-« convergence » peut correspondre à un passage ponctuel par une bonne solution
-(comme le suggère accMax dans le cas oscillant) et pas forcément à un état stable.
-
+Remarque : comme l'entraînement s'arrête dès que l'accuracy atteint 100 % en fonction des parametres, on ne peut pas forcement conclure sur une convergence stable aussi rapide. Mais le jeu de test important avec les differentes seed et parametres indique quand même une convergence dans la plus part des cas.
 ### Choix de la classe positive et de la métrique
 
 Je choisis comme classe positive « non comestible », parce que l'erreur la plus grave est
@@ -101,4 +97,24 @@ de classer comestible un champignon qui ne l'est pas :
 ## Conclusion : peut-on remplacer le vieux sage ?
 
 La normalisation est utile : sans elle, le le taux doit être adapté au données ce qui complque les choses.
-Avec elle, il atteint 100 % d'accuracy sur le test, en 400 à 3600 époques selon le taux (un taux plus élevé converge plus vite (sans instabilité à 0.20).
+Avec elle, il atteint 100 % d'accuracy sur le test, en 400 à 3600 époques selon le taux, un taux plus élevé converge plus vite.
+
+Les limites pratiques pour remplacer le vieu sage.
+Pour pouvoir le remplacer completement il faudrait être en mesure d'entrainer le perceptron sur un jeu de donné très large pour garantir une accuracy de 100% sans erreur sur des champignons inconnu.
+Par exemple sur le dataset de 20000champignons
+
+Training ratio | AccMax | EpoquesMax | AccFinal | FP | FN
+
+0.5.  | 1      | 117 | 1 | 0 | 0
+0.3   | 1      | 252 | 0.9995 | 7 | 0
+0.1   | 1.     | 842 | 0.998833 | 21 | 0
+0.05  | 0.9964 | 521 | 0.991 | 172 | 0
+0.01  | 0.983  | 406 | 0.979 | 406 | 0
+0.005 | 0.97   | 996 | 0.969 | 598 | 1
+0.001 | 0.88   | 651 |0.88 | 1218 | 1233
+
+Avec 1000 epoques et 0.1 de lr, avec plus d'epoques, le resultat est similaire.
+
+L'acurracy baisse a partir de 0.5, pour être 100% en sécurité il faudrait avoir au moins 20000*0.5 champignons pour ne pas courir de risque. jusqu'à 0.1 (2000 champignons) l'erreur reste basse, puis à partir de 0.05 (1000champignons) l'erreur devient problematique
+
+dans ce cas précis, jusqu'à 0.01  les seuls erreurs sont des FP (sans danger), on jete simplement des champignons comestible. Donc 200 champignons suffiraient dans ce cas pour ne pas courir de risque, on jeterais 500 champignons tout les 20000, environs 4% de perte, ce qui parait acceptable.
