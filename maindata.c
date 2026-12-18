@@ -20,18 +20,6 @@ typedef struct {
 
 #define NB_PATHS 3
 
-/*
-
-Param
-
-{
-    label:"epoque"
-    ranges:{10;1000}
-    step:10
-}
-
-*/
-
 Data *getResults(char *currentPath, int epoques, float taux, float ratio, int normalized, int stopWhenTrained){
     FILE *fp;
     char path[1035];
@@ -133,11 +121,10 @@ int main() {
                         return 1;
                     }
 
-                    // Affichage console
                     printf("Nb Test : %d | Norm: %d | Ratio: %.1f | Taux: %.2f | Ep: %d/%d | Acc After: %.2f | EpoquesMax : %d | AccMax : %.2f | Path : %s\n", 
                         nbChampiTest,current_norm, current_ratio, current_taux, res->epoques, current_epoques, res->accAfter, res->epoquesMax, res->accMax, current_path);
 
-                    // Stockage dans le fichier CSV
+                    
                     fprintf(csvFile, "%d,%.2f,%.2f,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%.4f,%d,%s\n",
                             current_norm, current_ratio, current_taux, current_epoques, 
                             res->epoques, res->accBefore, res->accAfter, 
