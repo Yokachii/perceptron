@@ -183,5 +183,7 @@ L'acurracy baisse a partir de 0.5, pour être 100% en sécurité il faudrait avo
 dans ce cas précis, jusqu'à 0.01-0.005 les seuls erreurs sont des FP (sans danger), on jete simplement des champignons comestible. Donc 100 ou 200 champignons suffiraient dans ce cas pour courir un risque minimal, on jeterais 400 à 500 champignons comestible tout les 20000, environs 4% de perte, ce qui parait acceptable.
 
 
+Annexes :
 Les fichier de test en csv est dans outputs/resultats_grid_search.csv
 De même pour des graphs tracé avec les outputs d'une run sur 200hard et 20000
+Le fichier g.py  permet de tracer une courbe à partir d'un fichier contenant les datas de chaques epoques en activant "human output" en lancant la commande.
