@@ -91,7 +91,7 @@ int train(Perceptron *p, int nb_epoques, Dataset *d, Dataset *dt, int breakIfTra
 
         if(hOut == 0){
             // #EP;epoque;taux;acc;accMax;epoqueMax;TP;FP;TN;FN
-            printf("#EP;%d;%.4f\n",i, acc);
+            // printf("#EP;%d;%.4f\n",i, acc);
         }
     }
 

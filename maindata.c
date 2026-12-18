@@ -18,6 +18,8 @@ typedef struct {
     float step;
 } Param;
 
+#define NB_PATHS 3
+
 /*
 
 Param
@@ -30,7 +32,7 @@ Param
 
 */
 
-Data *getResults(int epoques, float taux, float ratio, int normalized, int stopWhenTrained){
+Data *getResults(char *currentPath, int epoques, float taux, float ratio, int normalized, int stopWhenTrained){
     FILE *fp;
     char path[1035];
     char commande[256];
@@ -50,17 +52,19 @@ Data *getResults(int epoques, float taux, float ratio, int normalized, int stopW
     res->accMax = 0;
     res->epoquesMax = 0;
 
-    snprintf(commande, sizeof(commande), "./perceptron ./data/champignons200hard.csv %d %f %f %d %d 0",epoques,taux,ratio,normalized,stopWhenTrained);
+    snprintf(commande, sizeof(commande), "./perceptron %s %d %f %f %d %d 0",currentPath,epoques,taux,ratio,normalized,stopWhenTrained);
 
     // Ouvre le programme en mode lecture
     fp = popen(commande, "r");
     if (fp == NULL) {
+        
         perror("Erreur lors de l'exécution de la commande");
         free(res);
         return NULL;
     }
 
     if (fgets(path, sizeof(path), fp) == NULL) {
+        printf("./perceptron %s %d %f %f %d %d 0\n",currentPath,epoques,taux,ratio,normalized,stopWhenTrained);
         fprintf(stderr, "Erreur : aucune donnée reçue de ./perceptron.\n");
         pclose(fp);
         free(res);
@@ -88,40 +92,41 @@ int main() {
 
     fprintf(csvFile, "normalized,ratio,taux,epoques_demandes,epoques_reels,accBefore,accAfter,FN,FP,TN,TP,epoques_max,accMax\n");
     
-    float r1[] = {1,5000};
-    Param *epoques = malloc(sizeof(Param));
-    epoques->ranges=r1;
-    epoques->step=200;
+    int epochMax = 10000;
 
-    float r2[] = {0.1,0.2};
+    float r2[] = {0.05,0.8};
     Param *taux = malloc(sizeof(Param));
     taux->ranges=r2;
     taux->step=0.05;
 
-    float r3[] = {0.8,0.8};
+    float r3[] = {0.01,0.5};
     Param *ratio = malloc(sizeof(Param));
     ratio->ranges=r3;
-    ratio->step=0.1;
+    ratio->step=0.02;
 
     float r4[] = {0,1};
     Param *normalized = malloc(sizeof(Param));
     normalized->ranges=r4;
     normalized->step=1;
 
-    for(float i = normalized->ranges[0]; i <= normalized->ranges[1]; i += normalized->step) {
-        for(float j = ratio->ranges[0]; j <= ratio->ranges[1]; j += ratio->step) {
-            for(float k = taux->ranges[0]; k <= taux->ranges[1]; k += taux->step) {
-                for(float l = epoques->ranges[0]; l <= epoques->ranges[1]; l += epoques->step) {
+    char *paths[NB_PATHS] = {"./data/champignons200.csv","./data/champignons200hard.csv","./data/champignons20000.csv"};
+    int nbPerD[4] = {200,200,20000};
 
-                    int current_epoques = (int)l;
+    for(int l = 0; l<NB_PATHS; l++){
+        for(float i = normalized->ranges[0]; i <= normalized->ranges[1]; i += normalized->step) {
+            for(float j = ratio->ranges[0]; j <= ratio->ranges[1]; j += ratio->step) {
+                for(float k = taux->ranges[0]; k <= taux->ranges[1]; k += taux->step) {
+                    int current_epoques = epochMax;
                     float current_taux = k;
                     float current_ratio = j;
                     int current_norm = (int)i;
+                    char *current_path = paths[l];
+                    int nbChampi = nbPerD[l];
+                    int nbChampiTest = nbChampi*current_ratio;
 
-                    Data *res = getResults(current_epoques, current_taux, current_ratio, current_norm, 1);
+                    Data *res = getResults(current_path,current_epoques, current_taux, current_ratio, current_norm, 1);
                     if (res == NULL) {
                         fclose(csvFile);
-                        free(epoques);
                         free(taux);
                         free(ratio);
                         free(normalized);
@@ -129,14 +134,14 @@ int main() {
                     }
 
                     // Affichage console
-                    printf("Norm: %d | Ratio: %.1f | Taux: %.2f | Ep: %d/%d | Acc After: %.2f | EpoquesMax : %d | AccMax : %.2f\n", 
-                           current_norm, current_ratio, current_taux, res->epoques, current_epoques, res->accAfter, res->epoquesMax, res->accMax);
+                    printf("Nb Test : %d | Norm: %d | Ratio: %.1f | Taux: %.2f | Ep: %d/%d | Acc After: %.2f | EpoquesMax : %d | AccMax : %.2f | Path : %s\n", 
+                        nbChampiTest,current_norm, current_ratio, current_taux, res->epoques, current_epoques, res->accAfter, res->epoquesMax, res->accMax, current_path);
 
                     // Stockage dans le fichier CSV
-                    fprintf(csvFile, "%d,%.2f,%.2f,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%.4f\n",
+                    fprintf(csvFile, "%d,%.2f,%.2f,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%.4f,%d,%s\n",
                             current_norm, current_ratio, current_taux, current_epoques, 
                             res->epoques, res->accBefore, res->accAfter, 
-                            res->FN, res->FP, res->TN, res->TP, res->epoquesMax, res->accMax);
+                            res->FN, res->FP, res->TN, res->TP, res->epoquesMax, res->accMax,nbChampiTest,current_path);
 
                     free(res);
                 }
@@ -145,8 +150,6 @@ int main() {
     }
 
     fclose(csvFile);
-
-    free(epoques);
     free(taux);
     free(ratio);
     free(normalized);

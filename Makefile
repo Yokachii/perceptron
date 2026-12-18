@@ -1,4 +1,4 @@
-perceptron : perceptron.o main.o dataset.o
+perceptron : perceptron.o main.o dataset.o maindata
 	gcc -g -Wall -Wextra -o perceptron perceptron.o main.o dataset.o -lm
 
 perceptron.o : ./src/perceptron.c ./include/perceptron.h
@@ -10,6 +10,10 @@ dataset.o : ./src/dataset.c ./include/dataset.h
 main.o : ./src/main.c 
 	gcc -c -g -Wall -Wextra -o main.o ./src/main.c -lm
 
+maindata : ./maindata.c
+	gcc -o maind ./maindata.c
+
 clean : 
 	rm -f *.o
 	rm -f perceptron
+	rm -f maind
